@@ -1,0 +1,43 @@
+# SYNTHETIC EXAMPLE. Every number here is made up for demonstration.
+# It does not come from any real vehicle, drawing, fixture or measurement.
+name: IP-to-door trim gap, driver side (synthetic launch issue)
+synthetic: true
+units: mm
+description: >
+  Cross-car gap between the instrument panel end cap and the front door trim
+  panel at the beltline. Launch builds show the gap running large.
+spec:
+  lower: 3.0
+  upper: 5.0
+contributors:
+  - name: Door trim panel edge to door hinge datum
+    nominal: 813.2
+    tol_plus: 0.4
+    sensitivity: 1
+  - name: Door trim panel edge profile
+    nominal: 0.0
+    tol_plus: 0.3
+    sensitivity: 1
+  - name: Door hinge setting on body (fitting fixture)
+    nominal: 0.0
+    tol_plus: 0.6
+    sensitivity: 1
+  - name: Body side hinge mount to IP mount (body in white)
+    nominal: 0.0
+    tol_plus: 0.5
+    sensitivity: 1
+  - name: Cross-car beam IP bracket position
+    nominal: 0.0
+    tol_plus: 0.5
+    sensitivity: 1
+  - name: IP substrate edge to mounting holes
+    nominal: 808.0
+    tol_plus: 0.4
+    sensitivity: -1
+  - name: IP end cap wrap thickness
+    nominal: 1.2
+    tol_plus: 0.2
+    sensitivity: -1
+    distribution: uniform
+measured: [4.80, 4.90, 4.70, 4.49, 4.64, 4.45, 4.82, 5.27, 4.63, 4.58,
+           4.97, 4.92, 4.84, 4.47, 4.79, 5.04, 4.33, 4.64, 4.13, 4.35]

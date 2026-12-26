@@ -1,0 +1,19 @@
+[project]
+name = "tolerance-stack-copilot"
+version = "0.1.0"
+description = "AI copilot for automotive tolerance stack-ups on launch issues"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["tolerance_stack"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
