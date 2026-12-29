@@ -12,8 +12,8 @@ drawings, fixtures, VSA models or measurement data from any company are used.
 | Phase | What | State |
 |---|---|---|
 | 1 | Stack engine: worst case, RSS, Monte Carlo, contributions, what-if, measured vs predicted | done |
-| 2 | Claude agent with tool use over the engine | next |
-| 3 | Evals: answers must match hand calculations; no invented tolerances | planned |
+| 2 | Claude agent with tool use over the engine | done (not yet live-tested against the API) |
+| 3 | Evals: answers must match hand calculations; no invented tolerances | next |
 | 4 | FastAPI + Docker + MCP server + simple UI | planned |
 | 5 | Case study write-up and demo video | planned |
 
@@ -32,6 +32,27 @@ pip install -e ".[dev]"
 pytest
 python -m tolerance_stack examples/ip_to_door_gap.yaml
 ```
+
+On Windows, use `py -m pip ...`, `py -m pytest` and `py -m tolerance_stack ...`.
+
+## Ask the agent
+
+```bash
+pip install -e ".[agent]"
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+python -m tolerance_stack.agent examples/ip_to_door_gap.yaml --show-tools
+python -m tolerance_stack.agent examples/ip_to_door_gap.yaml "Why is the gap running large, and what should I check first?"
+```
+
+How it works (`tolerance_stack/agent.py`):
+
+- A plain Messages API tool loop, so every tool call is logged (`agent.tools.calls`) for the evals.
+- Seven strict tools: `get_stack`, `worst_case`, `rss`, `monte_carlo`, `rank_contributors`,
+  `what_if`, `compare_measured`. `what_if` never changes the loaded stack.
+- The system prompt forbids the model from doing its own arithmetic or assuming a missing tolerance.
+- Defaults: `claude-opus-5-6`, effort `medium`, server-side refusal fallbacks on. Override with
+  `--model` / `--effort` or `TOLERANCE_COPILOT_MODEL` / `TOLERANCE_COPILOT_EFFORT`.
+- Agent tests use a scripted fake client, so `pytest` needs no API key and costs nothing.
 
 ## Example (synthetic)
 
