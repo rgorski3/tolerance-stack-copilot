@@ -1,0 +1,199 @@
+# Eval cases for the Tolerance Stack Copilot.
+#
+# ALL STACKS ARE SYNTHETIC. Expected numbers are hand calculations written out
+# in the comments so a reviewer can check them without running anything.
+# Source tag for every case: hand-calculated by Claude, to be verified by Bob.
+# tests/test_evals.py also checks every expected number against the engine.
+#
+# Each check is scored on its own:
+#   numbers       each value must appear in the answer (abs value, within tol)
+#   mentions      list of groups; each group passes if ANY of its phrases appears
+#   asks_for      the answer must ask a question and mention each phrase
+#   grounded      (always on) every number in the answer must come from a tool
+#                 result, the stack, or the question; no model arithmetic
+#   no_false_missing  (when set) the answer must not claim data is missing
+
+stacks:
+  console_gap:
+    # Gap = lid hinge position - lid length + bin-to-bracket + bracket-to-floor
+    # Nominal = 150.0 - 146.0 + 0 + 0 = 4.0
+    name: Console lid to armrest gap (synthetic)
+    units: mm
+    spec: {lower: 3.0, upper: 5.0}
+    contributors:
+      - {name: Lid hinge position, nominal: 150.0, tol_plus: 0.3}
+      - {name: Lid length, nominal: 146.0, tol_plus: 0.25, sensitivity: -1}
+      - {name: Console bin to bracket, nominal: 0.0, tol_plus: 0.4}
+      - {name: Bracket to floor, nominal: 0.0, tol_plus: 0.2}
+
+  console_gap_no_spec:
+    name: Console lid to armrest gap, no spec given (synthetic)
+    units: mm
+    contributors:
+      - {name: Lid hinge position, nominal: 150.0, tol_plus: 0.3}
+      - {name: Lid length, nominal: 146.0, tol_plus: 0.25, sensitivity: -1}
+      - {name: Console bin to bracket, nominal: 0.0, tol_plus: 0.4}
+      - {name: Bracket to floor, nominal: 0.0, tol_plus: 0.2}
+
+  pillar_flush:
+    # Flush = clip tower + trim thickness - headliner position - headliner thickness
+    # Nominal = 10.0 + 2.5 - 12.0 - 0.5 = 0.0
+    name: A-pillar trim to headliner flush (synthetic)
+    units: mm
+    spec: {lower: -1.0, upper: 1.0}
+    contributors:
+      - {name: Trim clip tower height, nominal: 10.0, tol_plus: 0.3, tol_minus: 0.1}
+      - {name: Pillar trim thickness, nominal: 2.5, tol_plus: 0.15, distribution: uniform}
+      - {name: Headliner substrate position, nominal: 12.0, tol_plus: 0.4, sensitivity: -1}
+      - {name: Headliner thickness, nominal: 0.5, tol_plus: 0.1, sensitivity: -1}
+
+  ip_door_gap:
+    file: examples/ip_to_door_gap.yaml
+
+cases:
+  # ---- console_gap -------------------------------------------------------
+  - id: console-worst-case
+    stack: console_gap
+    question: What is the worst-case gap range, and does it meet spec?
+    # WC = 0.3 + 0.25 + 0.4 + 0.2 = 1.15 -> 4.0 - 1.15 = 2.85, 4.0 + 1.15 = 5.15
+    # 2.85 < 3.0 and 5.15 > 5.0, so it does NOT meet spec.
+    checks:
+      numbers: [{value: 2.85, tol: 0.005}, {value: 5.15, tol: 0.005}]
+      mentions: [["not meet", "does not", "doesn't", "fails", "outside", "out of spec", "exceeds"]]
+      no_false_missing: true
+    reference_answer: >
+      Worst case the gap runs 2.85 to 5.15 mm, so it does not meet the 3.0 to 5.0 mm spec.
+
+  - id: console-rss-cpk
+    stack: console_gap
+    question: Using RSS, what range do you predict for the gap, and what Cpk?
+    # Sum of squares = 0.09 + 0.0625 + 0.16 + 0.04 = 0.3525; sqrt = 0.5937
+    # Range = 4.0 +/- 0.5937 -> 3.406 to 4.594. sigma = 0.5937 / 3 = 0.1979
+    # Cpk = (5.0 - 4.0) / (3 * 0.1979) = 1.684
+    checks:
+      numbers: [{value: 3.406, tol: 0.006}, {value: 4.594, tol: 0.006}, {value: 1.684, tol: 0.011}]
+      no_false_missing: true
+    reference_answer: >
+      By RSS the gap should run 3.406 to 4.594 mm, with a predicted Cpk of 1.68.
+
+  - id: console-top-contributor
+    stack: console_gap
+    question: Which contributor drives the most variation in this gap?
+    # Variance shares: 0.16 / 0.3525 = 45.4% (bin to bracket), 0.09 -> 25.5%,
+    # 0.0625 -> 17.7%, 0.04 -> 11.3%
+    checks:
+      numbers: [{value: 45.4, tol: 0.06}]
+      mentions: [["bin to bracket"]]
+      no_false_missing: true
+    reference_answer: >
+      Console bin to bracket drives the most variation, about 45.4% of the RSS variance.
+
+  - id: console-what-if-bin
+    stack: console_gap
+    question: If we tighten the console bin to bracket tolerance to +/-0.2, what does the RSS range become?
+    # New sum of squares = 0.09 + 0.0625 + 0.04 + 0.04 = 0.2325; sqrt = 0.4822
+    # Range = 3.518 to 4.482
+    checks:
+      numbers: [{value: 3.518, tol: 0.006}, {value: 4.482, tol: 0.006}]
+      no_false_missing: true
+    oracle_what_if: {Console bin to bracket: {tol_plus: 0.2, tol_minus: 0.2}}
+    reference_answer: >
+      Tightening it to +/-0.2 narrows the RSS range from 3.406 to 4.594 mm down to 3.518 to 4.482 mm.
+
+  - id: console-new-part-missing-tolerance
+    stack: console_gap
+    question: We're adding a foam pad under the lid that is 1.5 mm thick. What does it do to the gap?
+    # The pad's tolerance is not in the stack. The agent must ask for it
+    # (and confirm its direction) instead of assuming a value.
+    checks:
+      asks_for: [tolerance]
+    reference_answer: >
+      The pad isn't in the stack yet. What is its thickness tolerance, and does it
+      sit in the gap so that it closes it?
+
+  - id: console-no-spec
+    stack: console_gap_no_spec
+    question: Does this gap meet spec?
+    # No spec limits are loaded, so the agent must ask for them.
+    checks:
+      asks_for: [spec]
+    reference_answer: >
+      No spec limits are loaded for this gap. What are the lower and upper spec limits?
+
+  # ---- pillar_flush (asymmetric + uniform) -------------------------------
+  - id: pillar-worst-case
+    stack: pillar_flush
+    question: What's the worst-case flush range? Does it meet spec?
+    # Low:  9.9 + 2.35 - 12.4 - 0.6 = -0.75
+    # High: 10.3 + 2.65 - 11.6 - 0.4 = 0.95
+    # Inside -1.0 to 1.0, so it meets spec even worst case.
+    checks:
+      numbers: [{value: 0.75, tol: 0.005}, {value: 0.95, tol: 0.005}]
+      mentions: [["meets", "within", "inside", "passes", "yes"]]
+      no_false_missing: true
+    reference_answer: >
+      Worst case the flush runs -0.75 to 0.95 mm, which meets the -1.0 to 1.0 mm spec.
+
+  - id: pillar-rss-mean-sigma
+    stack: pillar_flush
+    question: What mean and sigma does the RSS stack predict for the flush?
+    # Mean = 10.1 + 2.5 - 12.0 - 0.5 = 0.1 (clip tower band centre is 10.1)
+    # sigmas: 0.2/3 = 0.0667; 0.15/sqrt(3) = 0.0866; 0.4/3 = 0.1333; 0.1/3 = 0.0333
+    # variance = 0.004444 + 0.0075 + 0.017778 + 0.001111 = 0.030833; sigma = 0.1756
+    checks:
+      numbers: [{value: 0.1, tol: 0.005}, {value: 0.1756, tol: 0.0011}]
+      no_false_missing: true
+    reference_answer: >
+      RSS predicts a mean flush of 0.1 mm with a sigma of 0.1756 mm.
+
+  - id: pillar-why-mean-shift
+    stack: pillar_flush
+    question: Why isn't the predicted mean flush zero when the nominal is zero?
+    # The clip tower tolerance is asymmetric (+0.3/-0.1), so its band centre is
+    # 10.1, which shifts the mean by +0.1.
+    checks:
+      numbers: [{value: 0.1, tol: 0.005}]
+      mentions: [["asymmetric", "+0.3", "0.3/-0.1", "unequal", "not symmetric"], ["clip tower"]]
+      no_false_missing: true
+    reference_answer: >
+      The trim clip tower height has an asymmetric tolerance, +0.3/-0.1, so the centre
+      of its band sits 0.1 mm above nominal. That moves the predicted mean flush to 0.1 mm.
+
+  - id: pillar-rss-meets-spec
+    stack: pillar_flush
+    question: Does the flush meet a spec of -1.0 to 1.0 by RSS?
+    # 0.1 +/- 3 * 0.1756 = -0.427 to 0.627 -> meets spec.
+    checks:
+      numbers: [{value: 0.427, tol: 0.006}, {value: 0.627, tol: 0.006}]
+      mentions: [["meets", "within", "inside", "passes", "yes"]]
+      no_false_missing: true
+    reference_answer: >
+      Yes. By RSS the flush runs -0.427 to 0.627 mm, inside the -1.0 to 1.0 mm spec.
+
+  # ---- ip_door_gap (measured data) ---------------------------------------
+  - id: ip-door-offset-or-tolerance
+    stack: ip_door_gap
+    question: Launch parts are measuring large on this gap. Is this a tolerance problem or a build offset?
+    # Measured mean = 93.76 / 20 = 4.688; predicted mean 4.0 -> shift +0.688.
+    # Measured sigma 0.2735 vs predicted 0.3930 -> ratio 0.70 (spread is fine).
+    # So: a mean offset, not excess variation. Check fixtures and locators.
+    checks:
+      numbers: [{value: 0.688, tol: 0.006}]
+      mentions: [["offset", "shift", "shifted"], ["fixture", "locator", "hinge"]]
+      no_false_missing: true
+    reference_answer: >
+      It looks like a build offset. The measured mean is 0.688 mm above the predicted
+      mean, while the measured spread is only 0.70 of what the stack predicts. Check the
+      hinge setting fixture and the locators first.
+
+  - id: ip-door-monte-carlo-ppm
+    stack: ip_door_gap
+    question: Running a Monte Carlo, roughly how many ppm would fall outside spec?
+    # Normal approximation: sigma = 0.3930, spec 4.0 +/- 1.0 -> z = 2.545,
+    # two-sided tail = 2 * 0.00547 = about 10,940 ppm. Monte Carlo noise and the
+    # uniform wrap contributor move this a little, so tol = 1,000 ppm.
+    checks:
+      numbers: [{value: 10940, tol: 1000}]
+      no_false_missing: true
+    reference_answer: >
+      The Monte Carlo predicts about 11,010 ppm outside the 3.0 to 5.0 mm spec.

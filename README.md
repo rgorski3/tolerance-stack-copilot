@@ -13,7 +13,7 @@ drawings, fixtures, VSA models or measurement data from any company are used.
 |---|---|---|
 | 1 | Stack engine: worst case, RSS, Monte Carlo, contributions, what-if, measured vs predicted | done |
 | 2 | Claude agent with tool use over the engine | done (not yet live-tested against the API) |
-| 3 | Evals: answers must match hand calculations; no invented tolerances | next |
+| 3 | Evals: answers must match hand calculations; no invented tolerances | 12 cases built; first live run pending |
 | 4 | FastAPI + Docker + MCP server + simple UI | planned |
 | 5 | Case study write-up and demo video | planned |
 
@@ -76,6 +76,31 @@ Measured (20 parts): mean 4.688, sigma 0.2735
 Reading: the measured spread is *inside* what the stack predicts, but the mean is shifted
 about 0.7 mm large. That points at a build or fixture offset (for example the hinge
 setting fixture or a locator) rather than a tolerance that needs tightening.
+
+## Evals
+
+`evals/cases.yaml` holds 12 questions over three synthetic stacks. Each expected number is a
+hand calculation written out in the file's comments, and `tests/test_evals.py` checks every one
+against the engine. Answers are graded by separate deterministic checks (no LLM judge):
+
+| Check | Passes when |
+|---|---|
+| `numbers` | each hand-calculated value appears in the answer |
+| `mentions` | the key idea appears (for example "offset" and "fixture") |
+| `asks_for` | the agent asks for missing data (a new part's tolerance, missing spec limits) |
+| `grounded` | every number in the answer came from a tool result, the stack or the question |
+| `no_false_missing` | the agent does not claim data is missing when it is there |
+
+`grounded` is strict on purpose: a correct number the model worked out itself still fails.
+
+```bash
+python -m tolerance_stack.evals --oracle    # reference answers: should score 100%, free
+python -m tolerance_stack.evals --null      # empty answers: should score 0%, free
+python -m tolerance_stack.evals --reps 3    # live run against Claude (costs money, needs a key)
+```
+
+A live run writes `runs/<time>/results.jsonl` (answer, tool calls, served model and token usage
+per attempt), `errors.jsonl` (infrastructure failures, kept out of the score) and `summary.json`.
 
 ## Stack file format
 

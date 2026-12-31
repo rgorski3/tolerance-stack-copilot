@@ -179,9 +179,14 @@ class StackTools:
                 "contributors": [asdict(c) for c in s.contributors],
             }
         if name == "worst_case":
-            return worst_case(s).to_dict()
+            out = worst_case(s).to_dict()
+            out["range_width"] = out["maximum"] - out["minimum"]
+            return out
         if name == "rss":
-            return statistical(s).to_dict()
+            out = statistical(s).to_dict()
+            out["half_range"] = out["k"] * out["sigma"]
+            out["range_width"] = out["maximum"] - out["minimum"]
+            return out
         if name == "monte_carlo":
             samples = tool_input.get("samples") or 100_000
             seed = tool_input.get("seed")
@@ -232,6 +237,8 @@ class StackAgent:
         self.use_fallbacks = use_fallbacks
         self.tools = StackTools(stack)
         self.messages: list[dict[str, Any]] = []
+        # one entry per API response: served model, stop reason, token usage
+        self.responses: list[dict[str, Any]] = []
 
     def _request(self) -> Any:
         kwargs: dict[str, Any] = dict(
@@ -254,6 +261,12 @@ class StackAgent:
         for step in range(1, MAX_STEPS + 1):
             response = self._request()
             reason = response.stop_reason
+            usage = getattr(response, "usage", None)
+            self.responses.append({
+                "model": getattr(response, "model", None),
+                "stop_reason": reason,
+                "usage": usage.to_dict() if hasattr(usage, "to_dict") else usage,
+            })
 
             if reason == "schema_enforcement_failed" and not retried_schema:
                 retried_schema = True  # discard this response and run none of its calls
