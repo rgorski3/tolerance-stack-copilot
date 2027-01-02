@@ -7,7 +7,8 @@ dependencies = ["numpy>=1.26", "pyyaml>=6"]
 
 [project.optional-dependencies]
 ui = ["fastapi>=0.110", "uvicorn>=0.29"]
-dev = ["tolerance-stack-copilot[ui]", "pytest>=8", "httpx2"]
+agent = ["anthropic>=2.25,<3"]
+dev = ["tolerance-stack-copilot[ui,agent]", "pytest>=8", "httpx2"]
 
 [build-system]
 requires = ["setuptools>=68"]
