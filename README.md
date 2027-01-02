@@ -14,7 +14,7 @@ drawings, fixtures, VSA models or measurement data from any company are used.
 | 1 | Stack engine: worst case, RSS, Monte Carlo, contributions, what-if, measured vs predicted | done |
 | 2 | Claude agent with tool use over the engine | done (not yet live-tested against the API) |
 | 3 | Evals: answers must match hand calculations; no invented tolerances | next |
-| 4 | FastAPI + Docker + MCP server + simple UI | planned |
+| 4 | FastAPI + Docker + MCP server + simple UI | UI and API done; Docker and MCP planned |
 | 5 | Case study write-up and demo video | planned |
 
 Later add-ons: reading GD&T callouts from drawings and checking them against a fixture
@@ -34,6 +34,16 @@ python -m tolerance_stack examples/ip_to_door_gap.yaml
 ```
 
 On Windows, use `py -m pip ...`, `py -m pytest` and `py -m tolerance_stack ...`.
+
+## The UI
+
+```bash
+python -m tolerance_stack.web
+```
+
+Or double-click `start_ui.bat` on Windows. It opens in your browser and runs only on your
+computer. You can open a YAML or CSV stack, edit any value to try a fix, compare against
+measured parts and save the result as YAML. Press Ctrl+C (or close the window) to stop it.
 
 ## Ask the agent
 

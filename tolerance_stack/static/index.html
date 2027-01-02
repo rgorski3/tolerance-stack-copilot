@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tolerance Stack Copilot</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Tolerance Stack Copilot</h1>
+    <div class="actions">
+      <button type="button" id="open">Open stack file</button>
+      <input type="file" id="file" accept=".yaml,.yml,.csv" hidden>
+      <button type="button" id="example">Load example</button>
+      <button type="button" id="save">Save as YAML</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div class="sheet" id="sheet">
+      <section class="titleblock" aria-label="Stack details">
+        <label class="cell grow">Stack
+          <input id="name" type="text" autocomplete="off">
+        </label>
+        <label class="cell">Lower spec
+          <input id="lower" type="number" step="any" placeholder="none">
+        </label>
+        <label class="cell">Upper spec
+          <input id="upper" type="number" step="any" placeholder="none">
+        </label>
+        <label class="cell narrow">Units
+          <input id="units" type="text" autocomplete="off">
+        </label>
+        <div class="cell narrow">Data
+          <output id="datakind"></output>
+        </div>
+      </section>
+      <p id="description" class="description"></p>
+
+      <div id="results">
+        <section class="verdict" aria-live="polite">
+          <div class="call" id="call">
+            <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path id="mark"></path></svg>
+            <div>
+              <h2 id="headline">Loading</h2>
+              <p id="detail"></p>
+            </div>
+          </div>
+          <dl class="figures" id="figures"></dl>
+        </section>
+        <ul class="findings" id="findings"></ul>
+
+        <section>
+          <div class="heading">
+            <h2>Where the gap lands</h2>
+            <ul class="legend">
+              <li><i class="key predicted"></i>Predicted</li>
+              <li id="legend-outside"><i class="key outside"></i>Outside spec</li>
+              <li id="legend-zone"><i class="key zone"></i>Spec zone</li>
+              <li id="legend-part"><i class="key part"></i>Measured part</li>
+              <li id="legend-was" hidden><i class="key was"></i>Before your changes</li>
+            </ul>
+          </div>
+          <div class="chart-scroll"><div id="chart"></div></div>
+        </section>
+      </div>
+
+      <section>
+        <div class="heading">
+          <h2>What drives the variation</h2>
+          <div class="tools">
+            <span id="changed" class="changed" hidden>You have unsaved changes</span>
+            <button type="button" id="rank">Re-rank</button>
+            <button type="button" id="revert" disabled>Undo all changes</button>
+          </div>
+        </div>
+        <p class="hint">Change any value to try a fix. Results update as you type.</p>
+        <div class="table-scroll">
+          <table class="stack">
+            <thead>
+              <tr>
+                <th scope="col">Contributor</th>
+                <th scope="col">Nominal</th>
+                <th scope="col">+ Tol</th>
+                <th scope="col">− Tol</th>
+                <th scope="col" title="+1 or -1 for a simple loop, other values for levers">Sensitivity</th>
+                <th scope="col">Distribution</th>
+                <th scope="col" title="How many standard deviations the tolerance represents">Sigma level</th>
+                <th scope="col" class="share">Share of variation</th>
+                <th scope="col"><span class="sr">Remove</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <button type="button" id="add">Add contributor</button>
+      </section>
+
+      <div class="split">
+        <section>
+          <h2>Measured parts</h2>
+          <p class="hint">Paste gap or flush readings, separated by commas, spaces or new lines.</p>
+          <textarea id="measured" rows="7" spellcheck="false" aria-label="Measured readings"></textarea>
+          <p class="hint" id="measured-summary"></p>
+        </section>
+        <section>
+          <h2>Numbers by method</h2>
+          <div class="table-scroll"><table class="methods" id="methods"></table></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
